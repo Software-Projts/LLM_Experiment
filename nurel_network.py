@@ -55,74 +55,74 @@ def single_layer_nurel_network():
     return w1, w2, b
 
 
-def create_network(layer_sizes):
-    weights = []
-    biases = []
-    for i in range(len(layer_sizes) - 1):
-        weight_matrix = np.random.uniform(-1, 1, (layer_sizes[i], layer_sizes[i + 1]))
-        bias_vector = np.random.uniform(-1, 1, (layer_sizes[i + 1]))
-        weights.append(weight_matrix)
-        biases.append(bias_vector)
-    return weights, biases
+# def create_network(layer_sizes):
+#     weights = []
+#     biases = []
+#     for i in range(len(layer_sizes) - 1):
+#         weight_matrix = np.random.uniform(-1, 1, (layer_sizes[i], layer_sizes[i + 1]))
+#         bias_vector = np.random.uniform(-1, 1, (layer_sizes[i + 1]))
+#         weights.append(weight_matrix)
+#         biases.append(bias_vector)
+#     return weights, biases
 
-def forward_pass(inputs, weights, biases):
-    activations = [inputs]
+# def forward_pass(inputs, weights, biases):
+#     activations = [inputs]
 
-    A = inputs
+#     A = inputs
 
-    for W, b in zip(weights, biases):
-        A = sigmoid(A @ W + b)
-        activations.append(A)
+#     for W, b in zip(weights, biases):
+#         A = sigmoid(A @ W + b)
+#         activations.append(A)
 
-    return activations
+#     return activations
 
-def backward_pass(weights, activations, input_answer):
-    grad_weight = []
-    grad_biases = []
+# def backward_pass(weights, activations, input_answer):
+#     grad_weight = []
+#     grad_biases = []
 
-    m = len(input_answer)
+#     m = len(input_answer)
 
-    # activations[-1] gets the last element in array. [-2] would get the second to last
-    # Below is the error
-    dA = activations[-1] - input_answer
+#     # activations[-1] gets the last element in array. [-2] would get the second to last
+#     # Below is the error
+#     dA = activations[-1] - input_answer
 
-    for layer in reversed(range(len(weights))):
-        # Note: it is in reverse, backward_pass starts from end to update all weights
-        A_current = activations[layer + 1]
-        A_previous = activations[layer]
+#     for layer in reversed(range(len(weights))):
+#         # Note: it is in reverse, backward_pass starts from end to update all weights
+#         A_current = activations[layer + 1]
+#         A_previous = activations[layer]
 
-        # Update weights and add them to arrays
-        # Hidden error
-        dZ = dA * sigmoid_derivative(A_current)
+#         # Update weights and add them to arrays
+#         # Hidden error
+#         dZ = dA * sigmoid_derivative(A_current)
 
-        # A_previous.T: .T is transpose, rows become columns and columns become rows
-        dW = (A_previous.T @ dZ)/m
+#         # A_previous.T: .T is transpose, rows become columns and columns become rows
+#         dW = (A_previous.T @ dZ)/m
 
-        # axis = 0 means to sum down the rows(first dimension), keepdims perserves the shape
-        # axis = 1 would run across the second dimension
-        db = (np.sum(
-            dZ,
-            axis=0
-        )/m)
+#         # axis = 0 means to sum down the rows(first dimension), keepdims perserves the shape
+#         # axis = 1 would run across the second dimension
+#         db = (np.sum(
+#             dZ,
+#             axis=0
+#         )/m)
 
-        grad_weight.insert(0, dW)
-        grad_biases.insert(0, db)
+#         grad_weight.insert(0, dW)
+#         grad_biases.insert(0, db)
 
-        if layer > 0:
-            dA = dZ @ weights[layer].T
+#         if layer > 0:
+#             dA = dZ @ weights[layer].T
 
-    return grad_weight, grad_biases
+#     return grad_weight, grad_biases
 
-def update_parameters(weights, biases, grad_weight, grad_biases, learning_rate):
+# def update_parameters(weights, biases, grad_weight, grad_biases, learning_rate):
 
-    for i in range(len(weights)):
-        weights[i] -= (
-            learning_rate * grad_weight[i]
-        )
+#     for i in range(len(weights)):
+#         weights[i] -= (
+#             learning_rate * grad_weight[i]
+#         )
 
-        biases[i] -= (
-            learning_rate * grad_biases[i]
-        )
+#         biases[i] -= (
+#             learning_rate * grad_biases[i]
+#         )
 
 class Sigmoid:
     def forward_pass(self, z):
@@ -132,8 +132,21 @@ class Sigmoid:
     def backward_pass(self, dA):
         return dA * sigmoid_derivative(self.out)
 
+class ReLu:
+    def forward_pass(self, z):
+        self.mask = z > 0 # Compares all array values to 0
+        return z * self.mask
+        
+    def backward_pass(self, d):
+        return d * self.mask
+
 class Linear:
     def __init__(self, n_in, n_out):
+        # ReLu init
+        # self.W = np.random.randn(n_in, n_out) * np.sqrt(2 / n_in)
+        # self.B = np.zeros((1, n_out))
+        
+        # Sigmoid init
         self.W = np.random.uniform(-1, 1, (n_in, n_out))
         self.B = np.random.uniform(-1, 1, (n_out))
 
@@ -150,10 +163,9 @@ def test_multilayer_network():
     # Setup network
     architecture = [
         2,
-        32,
-        16,
-        8,
         4,
+        4,
+        2,
         1
     ]
 
@@ -162,6 +174,7 @@ def test_multilayer_network():
     # Create architecture
     for i in range(len(architecture) - 1):
         layers += [Linear(architecture[i], architecture[i+1]), Sigmoid()]
+        # layers += [Linear(architecture[i], architecture[i+1]), ReLu()]
 
     # Train model network
 
