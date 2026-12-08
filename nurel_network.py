@@ -59,7 +59,6 @@ def create_network(layer_sizes):
     weights = []
     biases = []
     for i in range(len(layer_sizes) - 1):
-        
         weight_matrix = np.random.uniform(-1, 1, (layer_sizes[i], layer_sizes[i + 1]))
         bias_vector = np.random.uniform(-1, 1, (layer_sizes[i + 1]))
         weights.append(weight_matrix)
@@ -136,7 +135,7 @@ class Sigmoid:
 class Linear:
     def __init__(self, n_in, n_out):
         self.W = np.random.uniform(-1, 1, (n_in, n_out))
-        self.B =np.random.uniform(-1, 1, (n_out))
+        self.B = np.random.uniform(-1, 1, (n_out))
 
     def forward_pass(self, x):
         self.x = x
@@ -158,44 +157,78 @@ def test_multilayer_network():
         1
     ]
 
-    weights, biases = create_network(architecture)
+    layers = []
+
+    # Create architecture
+    for i in range(len(architecture) - 1):
+        layers += [Linear(architecture[i], architecture[i+1]), Sigmoid()]
 
     # Train model network
 
     epochs = 30000
     learning_rate = 1
+
+    y = XOR_GATE_OUTPUTS.reshape(-1,1)
     for epoch in range(epochs):
-        activations = forward_pass(
-            XOR_GATE_INPUTS,
-            weights,
-            biases
-        )
+        # Init to use later
+        x = XOR_GATE_INPUTS
+        d = 1
+        for layer in layers:
+            x = layer.forward_pass(x)
+        
+        d = (x - y)/len(y)
 
-        predictions = activations[-1]
+        for layer in reversed(layers):
+            d = layer.backward_pass(d)
 
-        loss = np.mean(
-            (predictions - XOR_GATE_OUTPUTS.reshape(-1,1)) ** 2
-        )
-
-        grad_W, grad_B = backward_pass(
-            weights,
-            activations,
-            XOR_GATE_OUTPUTS.reshape(-1, 1)
-        )
-
-        update_parameters(weights, biases, grad_W, grad_B, learning_rate)
-
-        if epoch % 1000 == 0:
-            print(
-                f"Epoch {epoch}"
-                f" | Loss = {loss:.6f}"
-            )
+        for layer in layers:
+            if isinstance(layer,Linear):
+                layer.W -= learning_rate * layer.dW
+                layer.B -= learning_rate * layer.db
 
     # Test
-    activations = forward_pass(XOR_GATE_INPUTS, weights, biases)
+    x = XOR_GATE_INPUTS
+    for layer in layers: x = layer.forward_pass(x)
 
-    print("Final prediction:")
-    print(activations[-1])
+    for inp, pred, target in zip(XOR_GATE_INPUTS, x, y):
+        print(inp, f"pred={pred[0]:.3f}", "target=", target[0])
+    print("Final loss:", np.mean((x - y) ** 2))
+    print("All correct:", np.array_equal(np.round(x), y))
+
+
+
+    # for epoch in range(epochs):
+    #     activations = forward_pass(
+    #         XOR_GATE_INPUTS,
+    #         weights,
+    #         biases
+    #     )
+
+    #     predictions = activations[-1]
+
+    #     loss = np.mean(
+    #         (predictions - XOR_GATE_OUTPUTS.reshape(-1,1)) ** 2
+    #     )
+
+    #     grad_W, grad_B = backward_pass(
+    #         weights,
+    #         activations,
+    #         XOR_GATE_OUTPUTS.reshape(-1, 1)
+    #     )
+
+    #     update_parameters(weights, biases, grad_W, grad_B, learning_rate)
+
+    #     if epoch % 1000 == 0:
+    #         print(
+    #             f"Epoch {epoch}"
+    #             f" | Loss = {loss:.6f}"
+    #         )
+
+    # Test
+    # activations = forward_pass(XOR_GATE_INPUTS, weights, biases)
+
+    # print("Final prediction:")
+    # print(activations[-1])
     return "Did it!"
 
 
