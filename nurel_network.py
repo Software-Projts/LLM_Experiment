@@ -141,14 +141,16 @@ class ReLu:
         return d * self.mask
 
 class Linear:
-    def __init__(self, n_in, n_out):
+    def __init__(self, n_in, n_out, activation):
         # ReLu init
-        # self.W = np.random.randn(n_in, n_out) * np.sqrt(2 / n_in)
-        # self.B = np.zeros((1, n_out))
+        if activation == "relu":
+            self.W = np.random.randn(n_in, n_out) * np.sqrt(2 / n_in)
+            self.B = np.full((1, n_out), 0.1)
         
         # Sigmoid init
-        self.W = np.random.uniform(-1, 1, (n_in, n_out))
-        self.B = np.random.uniform(-1, 1, (n_out))
+        if activation == "sigmoid":
+            self.W = np.random.uniform(-1, 1, (n_in, n_out))
+            self.B = np.random.uniform(-1, 1, (n_out))
 
     def forward_pass(self, x):
         self.x = x
@@ -163,9 +165,8 @@ def test_multilayer_network():
     # Setup network
     architecture = [
         2,
-        4,
-        4,
-        2,
+        8,
+        8,
         1
     ]
 
@@ -173,13 +174,18 @@ def test_multilayer_network():
 
     # Create architecture
     for i in range(len(architecture) - 1):
-        layers += [Linear(architecture[i], architecture[i+1]), Sigmoid()]
-        # layers += [Linear(architecture[i], architecture[i+1]), ReLu()]
+        # layers += [Linear(architecture[i], architecture[i+1]), Sigmoid()]
+        if i == (len(architecture) - 2):
+            print("Output layer is Sigmoid")
+            layers += [Linear(architecture[i], architecture[i+1], "sigmoid"), Sigmoid()]
+        else:
+            print("Hidden layers are ReLU")
+            layers += [Linear(architecture[i], architecture[i+1], "relu"), ReLu()]
 
     # Train model network
 
     epochs = 30000
-    learning_rate = 1
+    learning_rate = 0.1
 
     y = XOR_GATE_OUTPUTS.reshape(-1,1)
     for epoch in range(epochs):
