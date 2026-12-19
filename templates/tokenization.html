@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tokenization tester</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            line-height: 1.5;
+            margin: 2rem auto;
+            max-width: 56rem;
+            padding: 0 1rem;
+        }
+        table {
+            border-collapse: collapse;
+            margin-top: 1rem;
+            width: 100%;
+        }
+        th, td {
+            border-bottom: 1px solid #ccc;
+            padding: 0.6rem;
+            text-align: left;
+        }
+        textarea {
+            box-sizing: border-box;
+            display: block;
+            font: inherit;
+            margin: 0.5rem 0;
+            min-height: 8rem;
+            width: 100%;
+        }
+        button {
+            cursor: pointer;
+            font: inherit;
+            padding: 0.5rem 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p><a href="{{ url_for('routes.home') }}">Back to model predictions</a></p>
+        <h1>Tokenization tester</h1>
+        <form method="post">
+            <label for="text">Text to tokenize and train on</label>
+            <textarea id="text" name="text">{{ input_text }}</textarea>
+            <button type="submit">Tokenize and train</button>
+        </form>
+
+        {% if submitted %}
+            <h2>Tokens ({{ tokens|length }})</h2>
+            {% if tokens %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Position</th>
+                            <th scope="col">Token</th>
+                            <th scope="col">Token ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for token in tokens %}
+                        <tr>
+                            <td>{{ loop.index0 }}</td>
+                            <td><code>{{ token.text|tojson }}</code></td>
+                            <td>{{ token.id }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No tokens were created from the submitted text.</p>
+            {% endif %}
+
+            <h2>Next-token model predictions</h2>
+            {% if model_predictions %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Context tokens</th>
+                            <th scope="col">Predicted token</th>
+                            <th scope="col">Expected token</th>
+                            <th scope="col">Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prediction in model_predictions %}
+                        <tr>
+                            <td><code>{{ prediction.context|tojson }}</code></td>
+                            <td><code>{{ prediction.predicted|tojson }}</code></td>
+                            <td><code>{{ prediction.expected|tojson }}</code></td>
+                            <td>{{ "%.6f"|format(prediction.confidence) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>At least three tokens are needed to make next-token predictions.</p>
+            {% endif %}
+        {% endif %}
+    </main>
+</body>
+</html>

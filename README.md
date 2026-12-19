@@ -16,6 +16,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Then open <http://127.0.0.1:5000/>.
+The application runs with Waitress, a production WSGI server. Open
+<http://127.0.0.1:5000/>.
 
 Add route handlers in `routes.py`.
