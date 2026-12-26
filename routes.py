@@ -3,12 +3,14 @@ import numpy as np
 # import nurel-network.py
 import llm.nurel_network as nurel_network
 import llm.tokenization as tokenization
+from datasets import load_dataset
 
 routes = Blueprint("routes", __name__)
 
 
 @routes.route("/", methods=["GET", "POST"])
 def home():
+    print("/home accessed")
     if request.method == "GET":
         return render_template("index.html", trained=False)
 
@@ -42,19 +44,59 @@ def home():
 
 @routes.route("/tokenization", methods=["GET", "POST"])
 def tokenization_page():
-    input_text = ""
+    print("/tokenization accessed!")
     tokens = []
     model_predictions = []
-    submitted = request.method == "POST"
+    submitted = True
 
-    if submitted:
-        input_text = request.form.get("text", "")
-        tokens, model_predictions = tokenization.train_model(input_text)
+    dataset = load_dataset("roneneldan/TinyStories", split="train", streaming=True)
+    stories = list(dataset.take(100))
+    text = "\n\n".join(row["text"] for row in stories)
+
+    assigned_ids, text_encoded = tokenization.tokenize_text(text)
+    vocabulary = list(dict.fromkeys(text_encoded))
+    model_token_ids = {token: i for i, token in enumerate(vocabulary)}
+    layers = tokenization.create_model(len(vocabulary))
+
+    tokens, model_predictions = train_in_batches(
+        text, layers, vocabulary, model_token_ids
+    )
 
     return render_template(
         "tokenization.html",
-        input_text=input_text,
         tokens=tokens,
         model_predictions=model_predictions,
         submitted=submitted,
     )
+
+
+def train_in_batches(message, layers, vocabulary, model_id_tokens):
+    token_ids, pieces, _ = tokenization.encode(message)
+
+    batch_size = 64
+
+    tokens = [
+        {"text": piece, "id": token_id}
+        for token_id, piece in zip(token_ids, pieces)
+    ]
+    results = []
+
+    print("Starting batches....")
+    print(f"Total number of tokens: {len(token_ids)}")
+    print(f"Total number of batches: {(len(token_ids) - 2 + batch_size - 1) // batch_size}")
+    loop_counter = 0
+    for start in range(0, len(token_ids) - 2, batch_size):
+        # Overflow of 2 tokens so context is carried over
+        batch_ids = token_ids[start:start + batch_size + 2]
+        batch_pieces = pieces[start:start + batch_size + 2]
+
+        _, predictions = tokenization.train_model(
+            batch_ids, batch_pieces, layers,
+            vocabulary, model_id_tokens, model_prefix="First_model"
+        )
+
+        results.extend(predictions)
+        loop_counter += 1
+        print(f"Finished batch {loop_counter} starting at index {start}")
+    tokenization.save_model(layers, model_id_tokens, model_prefix="First_model")
+    return tokens, results

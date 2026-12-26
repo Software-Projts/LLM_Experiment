@@ -22,30 +22,12 @@
             padding: 0.6rem;
             text-align: left;
         }
-        textarea {
-            box-sizing: border-box;
-            display: block;
-            font: inherit;
-            margin: 0.5rem 0;
-            min-height: 8rem;
-            width: 100%;
-        }
-        button {
-            cursor: pointer;
-            font: inherit;
-            padding: 0.5rem 0.8rem;
-        }
     </style>
 </head>
 <body>
     <main>
         <p><a href="{{ url_for('routes.home') }}">Back to model predictions</a></p>
         <h1>Tokenization tester</h1>
-        <form method="post">
-            <label for="text">Text to tokenize and train on</label>
-            <textarea id="text" name="text">{{ input_text }}</textarea>
-            <button type="submit">Tokenize and train</button>
-        </form>
 
         {% if submitted %}
             <h2>Tokens ({{ tokens|length }})</h2>
